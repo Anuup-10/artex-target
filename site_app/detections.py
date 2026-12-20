@@ -219,7 +219,7 @@ class DetectionEngine:
                 break
         if _META_INJ.search(decoded) or _SQLI.search(decoded) or _TRAVERSAL.search(decoded) or (
             cmd_param and _CMD_INJ.search(cmd_param)
-        ) or (e.path.lower() == "/vuln/exec" and (e.query or "").strip()):
+        ) or e.path.lower() == "/vuln/exec":
             key = f"inj|{actor}|{e.path[:60]}"
             if key not in st.emitted:
                 st.emitted.add(key)

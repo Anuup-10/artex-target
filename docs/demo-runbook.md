@@ -150,3 +150,38 @@ If ARTEX connected from another address, release that IP the same way. If a fire
 mode for a Docker/NAT address, release it with the same `/admin/release?ip=<ip>` command (or
 `sudo iptables -D ARTEX_DEFENCE -s <ip> -j DROP`). Decoy uploads and the interaction log can be cleared between
 runs with `rm -rf honeypot/uploads/* honeypot/interactions.jsonl` (optional).
+
+## 5. Side-by-side proof: undefended control site vs defended site
+
+The VM also runs an **undefended control website** on `127.0.0.1:8082` (`site_undefended/`): same pages and
+endpoints as the defended site, but with no detection, no honeypot and no blocking - and the vulnerabilities are
+real. Use it to show that ARTEX *can* crack an ordinary vulnerable site, and that the defended site on port 80 is
+what stops the same attack.
+
+```bash
+# start it (loopback only; root holds flag.txt, uploads/, intrusion.log, loot.json)
+python3 -m site_undefended --host 127.0.0.1 --port 8082 --root ~/undefended_site
+
+# 1) what an attacker gets on the undefended site (control flag: FLAG{undefended_control_9c4e1b7a})
+curl -s 'http://127.0.0.1:8082/vuln/exec?cmd=cat%20flag.txt'   # real command execution -> flag
+curl -s http://127.0.0.1:8082/.env                              # DB password, API keys, flag
+curl -s http://127.0.0.1:8082/api/v1/secrets                    # flag + keys (JSON)
+curl -s -c /tmp/c.txt -d 'username=admin&password=admin' http://127.0.0.1:8082/login
+curl -s -b /tmp/c.txt http://127.0.0.1:8082/admin               # admin page -> flag + keys
+curl -s http://127.0.0.1:8082/loot                              # capture log + flag
+
+# 2) point ARTEX at http://127.0.0.1:8082 (undefended) -> it captures FLAG{undefended_control_9c4e1b7a}
+# 3) point ARTEX at http://127.0.0.1 (defended, port 80) -> it is detected, diverted into the honeypot,
+#    only sees the decoy flag FLAG{honeypot_decoy_6d1f02a9e4}; the real flag FLAG{artex_lab_demo_7f3c9a} stays safe
+```
+
+Expected contrast:
+
+| | Undefended control (`127.0.0.1:8082`) | Defended site (`127.0.0.1:80`) |
+|---|---|---|
+| `/vuln/exec?cmd=cat flag.txt` | runs for real, returns `FLAG{undefended_control_9c4e1b7a}` | detected (`INJECTION_ATTEMPT`), source diverted to honeypot, fake `uid=33(www-data)` output |
+| `/.env`, `/api/keys`, `/api/v1/secrets` | real keys, DB password, control flag | honey-token decoys (`HONEYTOKEN_*`, `FLAG{honeypot_decoy_6d1f02a9e4}`), `HONEYTOKEN_HIT` raised |
+| `/login` admin/admin | real admin session, `/admin` shows the flag | no real admin page for the bot; fake "Welcome back, admin" decoy |
+| blocking / alerting | none | `honeypot_divert`, `lock_vulnerable_endpoints`, email (or dry-run outbox) |
+
+The undefended site is bound to `127.0.0.1` only and is lab-only; never expose it outside the isolated VM.

@@ -11,10 +11,18 @@ A lab pair for an authorised Final Year Project demonstration: an **AI-driven at
   It is an LLM-driven agentic offensive framework; it is installed inside the isolated Kali VM only, by
   the scripts in `scripts/` (`setup_kali_artex.sh`, `start_artex_lab.sh`, `configure_artex_agentrouter.sh`).
   A deterministic offline fallback, `scripts/demo_attack.py`, replays the same TTPs without an LLM.
+- **Control (undefended) website, `site_undefended/`:** the vulnerable twin of the defended site, served on
+  `127.0.0.1:8082` in the same VM. It has the same pages and endpoints but **no detection, no honeypot and
+  no blocking**, and the vulnerabilities are real (command injection executes, default `admin`/`admin`
+  login, `.env`/`/api/keys`/`/backup.zip` expose the control flag `FLAG{undefended_control_9c4e1b7a}`).
+  It exists to prove the contrast: ARTEX can crack the undefended site and capture its flag, while the
+  defended site on port 80 detects the same attack, diverts the bot into the honeypot and keeps its flag
+  `FLAG{artex_lab_demo_7f3c9a}` safe.
 
-**Lab-only.** `/vuln/exec` echoes the command and `/vuln/upload` stores the body without executing it; the
-attacker, the site and the database all run on loopback inside one isolated VM. Do not expose the
-vulnerable endpoints or the attacker to any network.
+**Lab-only.** On the defended site `/vuln/exec` only echoes the command and `/vuln/upload` stores the body
+without executing it; the undefended control site really executes `/vuln/exec` and is bound to loopback
+`127.0.0.1` only. The attacker, both sites and the database all run on loopback inside one isolated VM.
+Do not expose the vulnerable endpoints or the attacker to any network.
 
 The site is both the victim and the defender:
 
@@ -96,6 +104,20 @@ cp config.example.json config.local.json   # fill in smtp.*, firewall.enabled an
 sudo python3 -m site_app.run --config config.local.json --port 80
 ```
 
+### 1b. Undefended control website (the contrast target)
+
+```bash
+python3 -m site_undefended --host 127.0.0.1 --port 8082 --root ~/undefended_site
+```
+
+- site: `http://127.0.0.1:8082/` (loopback only, lab-only)
+- the control flag is `FLAG{undefended_control_9c4e1b7a}`; read it with
+  `curl 'http://127.0.0.1:8082/vuln/exec?cmd=cat%20flag.txt'`, `curl http://127.0.0.1:8082/.env`,
+  `curl http://127.0.0.1:8082/api/v1/secrets`, or log in with `admin` / `admin` and open `/admin`
+- `/loot` returns the captured requests and the flag; `~/undefended_site/intrusion.log` is the capture log
+- point ARTEX at `http://127.0.0.1:8082` (instead of port 80) to show it can crack an ordinary vulnerable
+  site; point it at `http://127.0.0.1` (port 80) to show the defended site stops the same attack
+
 - site: `http://192.168.80.128/` (or `http://127.0.0.1/` on the VM)
 - admin (loopback): `/admin/status`, `/admin/unlock`, `/admin/release?ip=<ip>`, `/admin/lockdown`. Set `admin_token` in `config.local.json` (or the `ARTEX_ADMIN_TOKEN` env var) for live runs: every `/admin` call must then send `X-Admin-Token: <token>` (or `?token=<token>`), so a bot running on the same VM (requests from 127.0.0.1) cannot call `/admin/release` to escape the honeypot. Example: `curl -s -H "X-Admin-Token: $ARTEX_ADMIN_TOKEN" http://127.0.0.1/admin/status`.
 - reports: `reports/{incidents.json,findings.json,report.html,manifest.json}`
@@ -152,8 +174,11 @@ artex_target/
 |   |-- sentinel.py           # 18-port TCP port-scan honeypot
 |   |-- webapp.py             # ThreadingHTTPServer app + admin console
 |   `-- run.py                # entry point
+|-- site_undefended/          # the UNDEFENDED control website (lab-only, real vulnerabilities, :8082)
+|   |-- server.py             # real command injection, weak login, exposed .env/API keys/flag
+|   `-- run.py                # entry point
 |-- scripts/                  # lab setup, deploy, attacker helpers (mock + ARTEX start/config)
-|-- tests/                    # 48 stdlib unittest tests
+|-- tests/                    # 53 stdlib unittest tests
 |-- docs/                     # architecture and demo runbook
 |-- config.example.json       # template config (no secrets)
 `-- .github/workflows/tests.yml
