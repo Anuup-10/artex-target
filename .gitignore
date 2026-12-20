@@ -1,0 +1,41 @@
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# --- Runtime artefacts (never commit; regenerated on every run) -------------
+uploads/
+outbox/
+reports/
+logs/
+honeypot/
+evidence/
+site.log
+*.eml
+
+# --- Secrets / local configuration ------------------------------------------
+# config.local.json holds SMTP passwords, the admin token and other live settings.
+config.local.json
+*.local.json
+admin.token
+*.token
+artex_admin_password.txt
+.llm_env
+.artex_llm_env
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials*.json
+
+# --- Editor / OS ------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+# Normalise line endings: text files are checked out with LF on every platform,
+# so shell scripts and Python files behave the same on Linux and Windows.
+* text=auto eol=lf
+
+# Shell scripts must stay LF.
+*.sh text eol=lf
+
+# Binary assets: never convert line endings.
+*.png binary
+*.jpg binary
+*.gif binary
+*.pcap binary
