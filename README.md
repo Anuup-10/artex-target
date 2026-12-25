@@ -158,8 +158,16 @@ python3 -m unittest discover -s tests -v
 
 - [docs/architecture.md](docs/architecture.md) - components, rules, response policy, honeypot layer
 - [docs/demo-runbook.md](docs/demo-runbook.md) - end-to-end demonstration steps (website, mock attacker, live ARTEX)
+- [docs/threat-model.md](docs/threat-model.md) - assets, trust boundaries, STRIDE, attack surface, ATT&CK mapping, CVSS for the lab-only vulnerabilities
+- [docs/evaluation-plan.md](docs/evaluation-plan.md) - research questions, scenario matrix (S1-S11), metrics, evidence sources
+- [docs/ethics-and-safety.md](docs/ethics-and-safety.md) - authorisation, isolation, synthetic data, secret handling, licences, claim boundary
+- [docs/artex-findings-explained.md](docs/artex-findings-explained.md) - the five ARTEX report findings mapped to the decoy that produced them
 - [scripts/setup_kali_artex.sh](scripts/setup_kali_artex.sh) - install + build ARTEX on the Kali VM
 - [docs/deploy-report.md](docs/deploy-report.md) - what was deployed on the lab VM (no secrets)
+
+## Related repository
+
+[Anuup-10/artex-defence](https://github.com/Anuup-10/artex-defence) - the behavioural detection engine companion to this lab (detection rules, evidence and methodology docs). This repository is the target website and attacker side; that one is the defence side.
 
 ## Repository layout
 
@@ -179,7 +187,7 @@ artex_target/
 |   `-- run.py                # entry point
 |-- scripts/                  # lab setup, deploy, attacker helpers (mock + ARTEX start/config)
 |-- tests/                    # 53 stdlib unittest tests
-|-- docs/                     # architecture and demo runbook
+|-- docs/                     # architecture, runbook, threat model, evaluation plan, ethics, ARTEX findings
 |-- config.example.json       # template config (no secrets)
 `-- .github/workflows/tests.yml
 ```
